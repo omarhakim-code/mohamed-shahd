@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لينا 💌</title>
+<meta name="claude:search" content="A private romantic gift page in Arabic, locked behind a password on a heart-shaped screen. Inside are a live love counter, a milestone timeline, a photo album, open-when letters, a jar of reasons and a scratch card. Soft pink heart-themed design with floating hearts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Aref+Ruqaa:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /* =====================================================
+     EASY CUSTOMIZATION — everything you'll want to change
+     lives in the CONFIG object at the top of the <script>
+     at the bottom of this file. Password, dates, messages,
+     photos — all in one place.
+     ===================================================== */
+
+  :root{
+    --rose:        #ff5d8f;
+    --rose-deep:   #c9184a;
+    --plum:        #4a0d2a;
+    --blush-1:     #ffe1ec;
+    --blush-2:     #fff3f6;
+    --gold:        #ffcb69;
+    --paper:       #fffaf9;
+    --shadow:      0 20px 45px -18px rgba(201,24,74,0.35);
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; max-width:100%; }
+  html{ overflow-x:hidden; }
+  body{
+    font-family:'Cairo', sans-serif;
+    background: radial-gradient(circle at 20% 0%, var(--blush-1), var(--blush-2) 55%, #ffd9e6 100%);
+    color: var(--plum);
+    min-height:100vh;
+    overflow-x:hidden;
+    position:relative;
+  }
+
+  /* ---------- floating hearts ambience ---------- */
+  #hearts{ position:fixed; inset:0; pointer-events:none; z-index:1; overflow:hidden; }
+  .heart-particle{
+    position:absolute; bottom:-10%;
+    font-size: 18px;
+    opacity:0.75;
+    animation: rise linear infinite;
+    filter: drop-shadow(0 2px 3px rgba(201,24,74,0.15));
+  }
+  @keyframes rise{
+    0%   { transform: translateY(0) translateX(0) rotate(0deg); opacity:0; }
+    10%  { opacity:0.8; }
+    100% { transform: translateY(-115vh) translateX(var(--drift,20px)) rotate(360deg); opacity:0; }
+  }
+
+  /* ================= LOCK SCREEN ================= */
+  #lock{
+    position:fixed; inset:0; z-index:10;
+    display:flex; align-items:center; justify-content:center;
+    padding: 32px 20px;
+    transition: opacity .6s ease, visibility .6s ease;
+  }
+  #lock.hidden{ opacity:0; visibility:hidden; pointer-events:none; }
+
+  .heart-card{
+    position:relative;
+    width:340px; height:323px; flex:none;
+    transform:scale(var(--s,1)); transform-origin:center;
+    clip-path: path('M170,51 C119,0 0,51 0,136 C0,204 68,255 170,323 C272,255 340,204 340,136 C340,51 221,0 170,51 Z');
+    background: linear-gradient(160deg, #ffb3c9, var(--rose) 65%, var(--rose-deep));
+    box-shadow: var(--shadow);
+    display:flex; flex-direction:column; align-items:center;
+    justify-content:flex-start;
+    padding: 60px 66px 0;
+    box-sizing:border-box;
+    text-align:center;
+  }
+
+  .lock-photo{
+    position:absolute; top:58px; left:50%; transform:translateX(-50%);
+    width:76px; height:76px; border-radius:50%;
+    background: var(--paper) center/cover no-repeat;
+    border: 3px solid rgba(255,255,255,0.85);
+    display:flex; align-items:center; justify-content:center;
+    font-size:26px; box-shadow:0 6px 16px rgba(0,0,0,0.2);
+    overflow:hidden;
+  }
+  .lock-photo img{ width:100%; height:100%; object-fit:cover; display:block; }
+
+  .lock-title:empty{ display:none; }
+  .lock-title{ margin:0 0 6px; font-size:21px; font-weight:800; color:#fff; text-shadow:0 2px 6px rgba(0,0,0,0.15); }
+  .lock-sub{ white-space:pre-line; margin:0 0 12px; font-size:14.5px; line-height:1.75; color:#fff; font-weight:700; text-shadow:0 1px 4px rgba(120,10,50,.3); }
+
+  .lock-label{ align-self:flex-end; margin-left:2px; font-size:12px; color:#ffe6ee; font-weight:700; letter-spacing:.3px; }
+  #password{
+    width:100%; margin-top:4px; box-sizing:border-box;
+    padding:9px 12px; border-radius:14px; border:none;
+    background:#fff; color:var(--plum); font-family:'Cairo',sans-serif;
+    font-size:14px; text-align:center; font-weight:700;
+    box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.6);
+  }
+  #password::placeholder{ color:#d68aa0; font-weight:600; }
+
+  #unlockBtn{
+    margin-top:10px; width:100%;
+    padding:9px; border:none; border-radius:14px;
+    background: linear-gradient(90deg, #ffd7e2, #ffc2d4);
+    color: var(--rose-deep); font-weight:800; font-size:14px;
+    cursor:pointer; font-family:'Cairo',sans-serif;
+    box-shadow: 0 8px 18px -6px rgba(0,0,0,0.25);
+    transition: transform .15s ease;
+  }
+  #unlockBtn:active{ transform: scale(0.97); }
+
+  #lockError{
+    position:absolute; top:240px; left:50%; width:170px; margin-left:-85px; text-align:center;
+    font-size:12px; font-weight:700;
+    color:#fff2f2; background:rgba(0,0,0,0.12); border-radius:8px; padding:4px 0;
+    opacity:0; transition:opacity .2s;
+  }
+  #lockError.show{ opacity:1; }
+
+  /* ================= MAIN PAGE ================= */
+  #page{
+    position:relative; z-index:2;
+    max-width: 480px; margin: 0 auto;
+    padding: 34px 20px 70px;
+    opacity:0; transform: translateY(14px);
+    transition: opacity .7s ease, transform .7s ease;
+  }
+  #page.show{ opacity:1; transform:none; }
+
+  section{ margin-bottom: 46px; }
+
+  .eyebrow{
+    display:inline-block; font-size:12px; font-weight:800; letter-spacing:.5px;
+    color: var(--rose-deep); background: #ffe0ea; padding:5px 14px; border-radius:999px;
+    margin-bottom:12px;
+  }
+
+  h1.hero-title{
+    font-family:'Aref Ruqaa', serif;
+    font-size:38px; margin:0 0 10px; color: var(--rose-deep); line-height:1.25;
+  }
+  .hero-title-ar{ text-align:right; }
+  .hero-title-en{
+    font-family:'Cairo', sans-serif; font-weight:700; font-size:19px;
+    color: var(--rose-deep); text-align:left; direction:ltr; margin:0 0 14px;
+  }
+  .hero-text{ white-space:pre-line; font-size:15.5px; line-height:2; color:#6b1636; margin:0; }
+  .hero-text-ar{ text-align:right; }
+  .hero-text-en{
+    text-align:left; direction:ltr; font-size:14px; color:#8a3454;
+    margin-top:8px; line-height:1.8;
+  }
+
+  /* ----- counter card ----- */
+  .counter-card{
+    background: var(--paper); border-radius:24px; padding:22px 18px;
+    box-shadow: var(--shadow); text-align:center;
+  }
+  .since{ font-size:14px; font-weight:700; color:var(--rose-deep); margin-bottom:14px; }
+  .counter-grid{ display:grid; grid-template-columns: repeat(4,1fr); gap:8px; }
+  .counter-box{ background: var(--blush-1); border-radius:14px; padding:12px 4px; }
+  .counter-num{ font-size:22px; font-weight:800; color:var(--rose-deep); }
+  .counter-unit{ font-size:11px; font-weight:700; color:#a34866; margin-top:2px; }
+  .counter-note{ margin-top:16px; font-size:13px; color:#8a3454; font-weight:600; }
+
+  /* ----- timeline ----- */
+  .timeline-item{
+    background: var(--paper); border-radius:18px; padding:16px 18px;
+    box-shadow: 0 10px 24px -14px rgba(201,24,74,0.3);
+    margin-bottom: 14px;
+  }
+  .timeline-text{ font-size:15px; font-weight:700; color:var(--plum); }
+  .timeline-date{
+    display:inline-block; margin-top:8px; font-size:12px; font-weight:700;
+    color:#fff; background: var(--rose); padding:4px 12px; border-radius:999px;
+  }
+
+  /* ----- gallery ----- */
+  .photo-slot{
+    width:100%; aspect-ratio: 4/5; border-radius:22px; margin-bottom:14px;
+    background: linear-gradient(150deg, #ffc9d9, #ff93b3);
+    display:flex; align-items:center; justify-content:center; flex-direction:column;
+    color:#fff; text-align:center; padding:18px; box-shadow: var(--shadow);
+    background-size:cover; background-position:center;
+    position:relative; overflow:hidden;
+  }
+  .photo-slot .ph-icon{ font-size:30px; margin-bottom:8px; opacity:.9; }
+  .photo-slot .ph-hint{ font-size:12px; font-weight:700; opacity:.9; max-width:220px; }
+  .photo-caption{
+    text-align:center; font-size:14.5px; font-weight:700; color: var(--rose-deep);
+    margin-top:-4px; margin-bottom:22px;
+  }
+
+  /* ----- message reveal ----- */
+  #msgBtn{
+    display:block; margin:0 auto; padding:14px 30px; border:none; border-radius:999px;
+    background: linear-gradient(90deg, var(--rose), var(--rose-deep));
+    color:#fff; font-weight:800; font-size:15px; font-family:'Cairo',sans-serif;
+    box-shadow: var(--shadow); cursor:pointer;
+  }
+  #msgCard{
+    margin-top:22px; background:var(--paper); border-radius:22px; padding:26px 22px;
+    box-shadow: var(--shadow); text-align:center;
+    max-height:0; opacity:0; overflow:hidden; transition: max-height .5s ease, opacity .5s ease, padding .5s ease;
+  }
+  #msgCard.open{ max-height:600px; opacity:1; }
+  #msgCard h2{ font-family:'Aref Ruqaa', serif; font-size:26px; color:var(--rose-deep); margin:0 0 16px; }
+  #msgCard p{ font-size:15.5px; line-height:2.1; color:#6b1636; font-weight:600; margin:0; }
+  #msgCard .signoff{ margin-top:16px; font-family:'Aref Ruqaa', serif; font-size:22px; color:var(--rose-deep); }
+
+  /* ----- album cover ----- */
+  .album-cover{
+    position:relative; width:100%; aspect-ratio:4/3; border-radius:24px; overflow:hidden;
+    background:#ffc9d9 center/cover no-repeat; box-shadow:var(--shadow); cursor:pointer;
+    border:none; padding:0; display:block;
+  }
+  .album-cover{ background-position:center 18%; }
+  .album-cover::after{ content:""; position:absolute; inset:0; background:linear-gradient(to top, rgba(74,13,42,.75), rgba(74,13,42,0) 60%); }
+  .album-cover .album-info{ position:absolute; z-index:2; right:18px; left:18px; bottom:16px; color:#fff; text-align:right; }
+  .album-cover .album-name{ font-family:'Aref Ruqaa',serif; font-size:26px; }
+  .album-cover .album-hint{ font-size:13px; font-weight:700; opacity:.92; margin-top:2px; }
+
+  /* ----- album page (full screen) ----- */
+  #albumPage{
+    position:fixed; inset:0; z-index:50; background:linear-gradient(180deg,var(--blush-2),#ffd9e6);
+    overflow-y:auto; -webkit-overflow-scrolling:touch;
+    transform:translateY(100%); visibility:hidden; transition:transform .45s ease, visibility .45s;
+  }
+  #albumPage.open{ transform:none; visibility:visible; }
+  .album-bar{
+    position:sticky; top:0; z-index:3; display:flex; align-items:center; justify-content:space-between;
+    padding:14px 18px; background:rgba(255,243,246,.9); backdrop-filter:blur(8px);
+  }
+  .album-bar h2{ margin:0; font-family:'Aref Ruqaa',serif; font-size:24px; color:var(--rose-deep); }
+  .back-btn{
+    border:none; background:#fff; color:var(--rose-deep); font-weight:800; font-family:'Cairo',sans-serif;
+    font-size:14px; padding:8px 16px; border-radius:999px; box-shadow:0 6px 14px -8px rgba(201,24,74,.5); cursor:pointer;
+  }
+  .album-body{ max-width:480px; margin:0 auto; padding:8px 18px 50px; }
+  .album-photo{ margin:0 0 22px; }
+  .album-photo img{ width:100%; display:block; border-radius:22px; box-shadow:var(--shadow); cursor:zoom-in; }
+  .album-photo figcaption{ text-align:center; margin-top:10px; font-weight:700; font-size:14.5px; color:var(--rose-deep); }
+
+  /* ----- lightbox ----- */
+  #lightbox{
+    position:fixed; inset:0; z-index:100; background:rgba(20,5,12,.95);
+    display:none; align-items:center; justify-content:center; flex-direction:column;
+  }
+  #lightbox.open{ display:flex; }
+  #lightbox img{ max-width:100%; max-height:80vh; object-fit:contain; border-radius:12px; }
+  #lbCaption{ color:#ffd9e6; font-weight:700; margin-top:14px; font-size:15px; text-align:center; padding:0 16px; }
+  .lb-btn{
+    position:absolute; border:none; background:rgba(255,255,255,.15); color:#fff; font-size:22px;
+    width:44px; height:44px; border-radius:50%; cursor:pointer;
+  }
+  #lbClose{ top:16px; right:16px; } #lbPrev{ left:12px; top:50%; } #lbNext{ right:12px; top:50%; }
+  #lbCount{ position:absolute; top:26px; left:20px; color:#fff; font-weight:700; font-size:13px; }
+
+  /* ----- "open when…" envelopes ----- */
+  .env{ margin-bottom:16px; }
+  .env-btn{ position:relative; display:block; width:100%; border:none; padding:0; background:none; cursor:pointer; font-family:inherit; -webkit-tap-highlight-color:transparent; }
+  .env-body{
+    position:relative; z-index:2; display:flex; align-items:flex-end; justify-content:center;
+    height:96px; padding-bottom:14px; border-radius:16px; overflow:hidden;
+    background:linear-gradient(160deg,#ffc2d4,#ff8fb1); box-shadow:var(--shadow);
+  }
+  .env-label{ color:#fff; font-weight:800; font-size:16px; text-shadow:0 2px 6px rgba(120,10,50,.25); }
+  .env-flap{
+    position:absolute; z-index:3; top:0; left:0; right:0; height:58px; border-radius:16px 16px 0 0;
+    background:linear-gradient(180deg,#ff6f9c,#ff86ab); clip-path:polygon(0 0,100% 0,50% 100%);
+    transform-origin:top; transition:transform .6s ease, opacity .5s ease .1s;
+  }
+  .env-seal{ position:absolute; z-index:4; top:40px; left:50%; transform:translateX(-50%); font-size:22px; transition:opacity .3s, transform .3s; animation:floaty 2.6s ease-in-out infinite; }
+  .env.open .env-flap{ transform:rotateX(180deg); opacity:0; }
+  .env.open .env-seal{ opacity:0; transform:translateX(-50%) scale(.3); }
+  .env-letter{
+    position:relative; z-index:1; margin:-16px 12px 0; padding:0 20px; border-radius:0 0 18px 18px;
+    background:var(--paper); box-shadow:0 14px 28px -16px rgba(201,24,74,.4);
+    text-align:center; color:#6b1636; font-weight:600; line-height:2.05; font-size:15px;
+    max-height:0; opacity:0; overflow:hidden; transition:max-height .8s ease, opacity .6s ease .15s, padding .8s ease;
+  }
+  .env-letter p{ margin:0; white-space:pre-line; }
+  .env.open .env-letter{ max-height:1200px; opacity:1; padding:34px 20px 22px; }
+
+  /* ----- reasons jar ----- */
+  .jar-wrap{ text-align:center; }
+  .jar{ position:relative; display:block; margin:6px auto 0; width:156px; border:none; background:none; padding:0; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .jar-lid{ display:block; width:96px; height:24px; margin:0 auto -2px; border-radius:10px 10px 4px 4px; background:linear-gradient(180deg,#ffd27a,#f0a84b); box-shadow:0 4px 8px -4px rgba(120,60,0,.4); position:relative; z-index:2; }
+  .jar-glass{
+    position:relative; display:block; height:176px; border-radius:26px 26px 46px 46px; overflow:hidden;
+    background:linear-gradient(160deg, rgba(255,255,255,.75), rgba(255,255,255,.35));
+    border:3px solid rgba(255,255,255,.95); box-shadow:inset 0 0 22px rgba(255,150,185,.35), var(--shadow);
+  }
+  .jar-glass::after{ content:""; position:absolute; top:12px; left:14px; width:14px; height:90px; border-radius:10px; background:rgba(255,255,255,.7); transform:rotate(4deg); }
+  .jar-heart{ position:absolute; line-height:1; filter:drop-shadow(0 2px 2px rgba(201,24,74,.25)); }
+  .jar.shake{ animation:jarShake .55s ease; }
+  @keyframes jarShake{ 0%,100%{ transform:rotate(0); } 20%{ transform:rotate(-7deg); } 40%{ transform:rotate(6deg); } 60%{ transform:rotate(-4deg); } 80%{ transform:rotate(3deg); } }
+  .jar-hint{ margin-top:12px; font-size:13px; font-weight:700; color:#a34866; }
+  .slip{
+    display:none; margin:18px auto 0; max-width:340px; padding:22px 20px 18px; border-radius:6px 20px 18px 20px;
+    background:#fffdf5; box-shadow:0 14px 28px -14px rgba(201,24,74,.45); color:#6b1636; font-weight:700; font-size:16px; line-height:1.9;
+    border-top:6px solid #ffb3c9;
+  }
+  .slip.show{ display:block; animation:slipIn .6s cubic-bezier(.2,.9,.3,1.2); }
+  .slip small{ display:block; margin-top:10px; font-size:12px; color:#c98aa2; font-weight:700; }
+  @keyframes slipIn{ 0%{ opacity:0; transform:translateY(-46px) scale(.6) rotate(-5deg); } 100%{ opacity:1; transform:none; } }
+
+  /* ----- scratch card ----- */
+  .scratch{ position:relative; min-height:180px; border-radius:22px; overflow:hidden; background:var(--paper); box-shadow:var(--shadow); }
+  .scratch-prize{ position:relative; min-height:180px; box-sizing:border-box; white-space:pre-line; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:26px 20px; color:#6b1636; font-weight:700; font-size:15px; line-height:2; }
+  .scratch-prize b{ font-family:'Aref Ruqaa',serif; font-size:28px; color:var(--rose-deep); margin-bottom:4px; }
+  .scratch canvas{ position:absolute; inset:0; width:100%; height:100%; touch-action:none; transition:opacity .8s ease; }
+  .scratch canvas.done{ opacity:0; pointer-events:none; }
+  .scratch-hint{ text-align:center; margin-top:10px; font-size:12.5px; font-weight:700; color:#a34866; }
+
+  /* ----- heart burst on tap ----- */
+  .burst-heart{ position:fixed; z-index:300; pointer-events:none; animation:burst .9s ease-out forwards; }
+  @keyframes burst{
+    0%{ transform:translate(-50%,-50%) scale(.4); opacity:1; }
+    100%{ transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.3); opacity:0; }
+  }
+
+  /* ----- card animations ----- */
+  .reveal{
+    opacity:0; transform:translateY(36px) scale(.96);
+    transition: opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1);
+    transition-delay: var(--d, 0s);
+  }
+  .reveal.from-left{ transform:translateX(-44px) scale(.96); }
+  .reveal.from-right{ transform:translateX(44px) scale(.96); }
+  .reveal.in{ opacity:1; transform:none; }
+
+  @keyframes pop{ 0%{ transform:scale(.5); opacity:0; } 70%{ transform:scale(1.08); opacity:1; } 100%{ transform:scale(1); opacity:1; } }
+  .counter-card .counter-box{ opacity:0; }
+  .counter-card.in .counter-box{ animation: pop .6s cubic-bezier(.2,.8,.2,1) forwards; }
+  .counter-card.in .counter-box:nth-child(1){ animation-delay:.35s; }
+  .counter-card.in .counter-box:nth-child(2){ animation-delay:.47s; }
+  .counter-card.in .counter-box:nth-child(3){ animation-delay:.59s; }
+  .counter-card.in .counter-box:nth-child(4){ animation-delay:.71s; }
+
+  @keyframes floaty{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-4px); } }
+  .timeline-item.in:hover{ transform:translateY(-3px); }
+  .timeline-item.in .timeline-date{ display:inline-block; animation: floaty 3.2s ease-in-out infinite; }
+
+  @keyframes beat{ 0%,100%{ box-shadow:0 20px 45px -18px rgba(201,24,74,.35), 0 0 0 0 rgba(255,93,143,.5); } 50%{ box-shadow:0 20px 45px -18px rgba(201,24,74,.35), 0 0 0 14px rgba(255,93,143,0); } }
+  #msgBtn.in{ animation: beat 2.2s ease-out infinite; }
+  .album-cover.in:active, #msgBtn.in:active{ transform:scale(.97); }
+
+  @media (prefers-reduced-motion: reduce){
+    .reveal{ opacity:1; transform:none; transition:none; }
+    .counter-card .counter-box{ opacity:1; animation:none !important; }
+  }
+
+  footer{ text-align:center; font-size:12px; color:#c98aa2; font-weight:700; padding-bottom:10px; }
+</style>
+</head>
+<body>
+
+<div id="hearts"></div>
+
+<!-- ================= LOCK SCREEN ================= -->
+<div id="lock">
+  <div class="heart-card">
+    <div class="lock-title" id="lockTitle">جاهزة؟ 😉</div>
+    <div class="lock-sub" id="lockSub">أهلا بيكي في ركني الخاص جدآ 😍
+Welcome to my secret place</div>
+    <div style="width:100%; display:flex; flex-direction:column;">
+      <span class="lock-label">Password</span>
+      <input id="password" type="password" placeholder="اكتبي الباسورد" />
+    </div>
+    <button id="unlockBtn">💕 Unlock 💕</button>
+    <div id="lockError">باسورد غلط، جربي تاني 💗</div>
+  </div>
+</div>
+
+<!-- ================= MAIN PAGE ================= -->
+<div id="page">
+
+  <section id="welcome">
+    <span class="eyebrow">Welcome shahd</span>
+    <h1 class="hero-title hero-title-ar" id="welcomeTitleAr">نور حياتي</h1>
+    <div class="hero-title-en" id="welcomeTitleEn">Light of my life</div>
+    <p class="hero-text hero-text-ar" id="welcomeTextAr">
+      يا شهد، لو الدنيا سألتني عن أجمل حاجة فيها، هقولها من غير تفكير: شهد.
+    </p>
+    <p class="hero-text-en" id="welcomeTextEn">
+      Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+    </p>
+  </section>
+
+  <section id="counterSection">
+    <span class="eyebrow">بدايتنا</span>
+    <div class="counter-card">
+      <div class="since" id="sinceLabel">سوا من 00-00-0000</div>
+      <div class="counter-grid">
+        <div class="counter-box"><div class="counter-num" id="cDays">0</div><div class="counter-unit">يوم</div></div>
+        <div class="counter-box"><div class="counter-num" id="cHours">0</div><div class="counter-unit">ساعة</div></div>
+        <div class="counter-box"><div class="counter-num" id="cMins">0</div><div class="counter-unit">دقيقة</div></div>
+        <div class="counter-box"><div class="counter-num" id="cSecs">0</div><div class="counter-unit">ثانية</div></div>
+      </div>
+      <div class="counter-note">وكل ثانية فيهم كانت تستاهل 💗</div>
+    </div>
+  </section>
+
+  <section id="timelineSection">
+    <span class="eyebrow">محطات فارقة</span>
+    <div id="timelineList"></div>
+  </section>
+
+  <section id="albumSection">
+    <span class="eyebrow">ذكرياتنا</span>
+    <button class="album-cover" id="albumCover" aria-label="open photos">
+      <div class="album-info">
+        <div class="album-name" id="albumName"></div>
+        <div class="album-hint" id="albumHint"></div>
+      </div>
+    </button>
+  </section>
+
+  <section id="envSection">
+    <span class="eyebrow">افتحيها لما…</span>
+    <div id="envList"></div>
+  </section>
+
+  <section id="jarSection">
+    <span class="eyebrow">ليه بحبك</span>
+    <div class="jar-wrap" id="jarWrap">
+      <button class="jar" id="jar" type="button" aria-label="reasons jar">
+        <span class="jar-lid"></span>
+        <span class="jar-glass" id="jarGlass"></span>
+      </button>
+      <div class="jar-hint" id="jarHint">اضغطي على البرطمان واسحبي سبب 💌</div>
+      <div class="slip" id="slip"></div>
+    </div>
+  </section>
+
+  <section id="scratchSection">
+    <span class="eyebrow">مفاجأة</span>
+    <div class="scratch" id="scratch">
+      <div class="scratch-prize"><b id="scratchTitle"></b><span id="scratchText"></span></div>
+      <canvas id="scratchCanvas"></canvas>
+    </div>
+    <div class="scratch-hint">خربشي بإصبعك عشان تعرفي 👆</div>
+  </section>
+
+  <section id="messageSection" style="text-align:center;">
+    <button id="msgBtn">💌 اقرأي الرسالة</button>
+    <div id="msgCard">
+      <h2 id="msgHeading"></h2>
+      <p id="finalMessage"></p>
+      <div class="signoff" id="signoff"></div>
+    </div>
+  </section>
+
+  <footer>made with 💗 — customize me in the CONFIG below</footer>
+</div>
+
+<!-- ================= ALBUM PAGE ================= -->
+<div id="albumPage">
+  <div class="album-bar">
+    <button class="back-btn" id="albumBack">‹ رجوع</button>
+    <h2 id="albumPageTitle"></h2>
+  </div>
+  <div class="album-body" id="albumBody"></div>
+</div>
+
+<div id="lightbox">
+  <div id="lbCount"></div>
+  <button class="lb-btn" id="lbClose">✕</button>
+  <button class="lb-btn" id="lbPrev">‹</button>
+  <button class="lb-btn" id="lbNext">›</button>
+  <img id="lbImg" alt="">
+  <div id="lbCaption"></div>
+</div>
+
+<script>
+/* =====================================================================
+   CONFIG — change everything here. Nothing else in the file needs editing
+   for a basic customization pass.
+   ===================================================================== */
+// builds a pretty example picture (so the album works before you add real photos)
+function ph(c1, c2, emoji){
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+    <rect width="800" height="1000" fill="url(#g)"/>
+    <text x="400" y="560" font-size="300" text-anchor="middle">${emoji}</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+const CONFIG = {
+  // the password required to unlock the page (case-insensitive)
+  password: "shahd",
+
+  // small circular photo on the lock screen — leave "" to keep the emoji
+  lockPhotoUrl: "",
+
+  lockTitle: "",
+  lockSubtitle: "أهلا بيكي في ركني الخاص جدآ\nWelcome to my secret place",
+
+  welcomeTitleAr: "نور حياتي",
+  welcomeTitleEn: "DuDu The light of my life",
+  welcomeTextAr: "يا شهد، لو الدنيا سألتني عن أجمل حاجة فيها، هقولها من غير تفكير: شهد. ولو سألوني عن معنى الحُب، هبص في عيونك وأسكت... لأن الكلام مهما قال، مش هيوصف اللي جوايا ليكي و لو في كلمة توصف إحساسي بيكي، فهي إنك الأمان و الراحة و السكن و رفيقة الروح ♥️",
+  welcomeTextEn: "",
+
+  // the date it all started — counter runs live from this moment
+  startDate: "2026-08-01T00:00:00",
+
+  // milestone timeline — add/remove as many as you like
+  timeline: [
+    { text: "أول خيط اتربطنا بيه", date: "2026-08-01" },
+    { text: "أجمل أيام عمرنا", date: "2026-11-20" },
+  ],
+
+  // "open when…" envelopes — tap one and it opens with a little letter inside.
+  // Add / remove / edit as many as you like.
+  openWhen: [
+    { label: "افتحيها لما تضايقي", text: "إنتي مش لوحدك يا حبيبتي … قلبي معاكي في كل نفس. واللي مضايقك هيعدّي، وخليكي واثقة ان أنا هفضل جنبك مهما حصل … سيبي نفسك على قلبي، أنا هشيل معاكي. إنتي أغلى إنسانة في الدنيا كلها" },
+    { label: "افتحيها لما توحشيني", text: "شهد حبيبتي،\n\nلو بتقراي الرسالة دي يبقى أكيد وحشتيني أوي، وعشان كده سبتلك الكلمات دي عشان تفضل معاكي في كل وقت.\nاعرفي إنك مهما بعدتي، مكانك في قلبي ثابت ومش بيتغير. كل يوم بيعدي وانتي بعيدة، بفكر فيكي وبفتقد ضحكتك وصوتك وكل تفصيلة صغيرة فيكي. انتي مش بس شخص بحبه، انتي البيت اللي برتاح فيه والونس اللي بيكمّل يومي ولو حسّيتي يوم إنك لوحدك أو إن الدنيا تقلت عليكي، افتكري إن في حد هنا بيحبك وبيفكر فيكي دايما وبيدعي إنك دايمًا تكوني بخير. وحشتيني النهاردة، وأكيد هتوحشيني بكره، وهفضل أستنى اللحظة اللي أشوفك فيها جمبي الي الابد .\nبحبك🫂، وبوحشتيني أوي♥️" },
+    { label: "افتحيها لما تنسي", text: "لو نسيتي حاجة... متقلقيش، أنا هفكرك.\n\nلو نسيتي إني بحبك، افتكري إن حبي ليكي مش بيتغير ولا بيتنسى. لو نسيتي إنك غالية عليا، افتكري إن مفيش حد في الدنيا دي يقد يقرب حتي من مكانك. لو نسيتي إنك وحشتيني، افتكري إن كل يوم بيعدي من غيرك طويل أوي وملوش طعم.\nولو نسيتي نفسك يوم... أنا هنا أفكرك مين انتي، وأفكرك إنك أقوى وأجمل وأحلى وأرق وأحن مخلوقه في الدنيا .ولو نسيتي إن في حد مستنيكي ومشتاقلك... يبقى أنا محمد حبيبك♥️" },
+  ],
+
+
+  // reasons jar — every tap pulls a different reason out of the jar. Edit freely.
+  reasons: [
+    "ضحكتك — الضحكة اللي بتدوب في قلبي قبل ما توصل لوداني، وبفضل عايش عليها لحد ما أشوفها تاني.",
+    "قلبك و روحك — قلبك اللي بيحس بيا قبل ما اقول اي حاجة، وبيحضني بحنية متتوصفش.",
+    "إنك بتفهميني من غير كلام — عينيكي بتحكيلي كل حاجة، ونظرة واحدة منك بتكشف اللي جوايا حتى لو أنا مخبّيه.",
+    "أمانك — في حضنك بلاقي البيت اللي بدوّر عليه العمر كله، والدنيا مهما تعبتني برّه، معاكي بترتاح.",
+    "ذكاءك ورأيك — بحب أسمعك وأنتي بتتكلمي، كلامك بيفتح عقلي وبيخليني أشوف الدنيا بعينك، وده أجمل حاجة فيكي.",
+    "إنك بتشوفيني أحسن مما أنا عليه — بتصدقيني لما محدش يصدقني، وبتديني ثقة بتخليني أقدر أكون نسخة أحسن من نفسي عشانك.",
+    "تفاصيلك الصغيرة — طريقة كلامك، حركات إيديكي، قمصتك، شقاوتك وحتى سكوتك ليه نغمة بحبها وبتفضل في ودني.",
+    "إنك شهد — مش محتاج سبب لده انتي ببساطة الروح اللي قلبي اختارها، والاسم اللي بيكمّل دعائي كل ما أصلي.",
+  ],
+
+
+  // scratch card — the hidden surprise under the pink cover
+  scratchTitle: "مفاجأة 🎁",
+  scratchText: "بحبك و هحبك مدى الحياة❤️\nهحبك في الأيام الحلوة، وهحبك أكتر في الأيام الصعبة. هحبك وانتي جنبي، وهفضل أحبك حتى في اللحظات اللي تغيبي فيها. هحبك بكل طاقتي، وبكل صبر الدنيا، وبكل حنية قلبي. مش هسيبك تتعبَي لوحدك، ومش هسيبك تحسي حاجه وحشه لوحدك وهفضل أختارك كل يوم من أول وجديد.\nولو الدنيا في يوم قصّرت معايا، ونسّتني نفسي… مش هتنسيني إنك أجمل حاجة حصلتلي. ومهما العمر طوّل، هفضل فاكر إن شهد هي الحاجة الوحيدة اللي قلبي وروحي وعقلي اختاروها شريكة حياتي الأبدية\n\nبحبك يدودو… وبوعدك أفضل أحبك مدى الحياة، مش لأني لازم، لكن لأنك تستاهلي. ❤️",
+
+  // the page scrolls down by itself after unlocking (touch the screen to take over)
+  autoScroll: true,
+  autoScrollSpeed: 55,   // pixels per second — smaller = slower
+
+  // ================= PHOTO ALBUM =================
+  albumTitle: "ذكرياتنا",
+  // cover photo shown on the main page (leave "" to use the first album photo)
+  albumCover: "",
+  // The photos inside the album. `src` can be:
+  //   1) a file next to this html file:   "photos/1.jpg"
+  //   2) a web link:                      "https://.../pic.jpg"
+  // The 4 entries below use built-in EXAMPLE pictures (ph(...)) — replace each
+  // ph(...) with your own path/link, and edit the caption.
+  album: [
+    { src: "photos/1.jpg", caption: "" },
+    { src: "photos/2.jpg", caption: "" },
+    { src: "photos/3.jpg", caption: "" },
+    { src: "photos/4.jpg", caption: "" },
+    { src: "photos/5.jpg", caption: "" },
+  ],
+
+  msgHeading: "ينور عيني",
+  finalMessage: "❤️🫂Seni seviyorum",
+  signoff: "— بحبك، دايماً",
+};
+
+/* ===================== wiring (no need to edit) ===================== */
+
+// lock screen text
+document.getElementById('lockTitle').textContent = CONFIG.lockTitle;
+document.getElementById('lockSub').textContent = CONFIG.lockSubtitle;
+
+// welcome text
+document.getElementById('welcomeTitleAr').textContent = CONFIG.welcomeTitleAr;
+document.getElementById('welcomeTitleEn').textContent = CONFIG.welcomeTitleEn;
+document.getElementById('welcomeTextAr').textContent = CONFIG.welcomeTextAr;
+document.getElementById('welcomeTextEn').textContent = CONFIG.welcomeTextEn;
+if (!CONFIG.welcomeTextEn) document.getElementById('welcomeTextEn').style.display = 'none';
+
+// final message
+const headEl = document.getElementById('msgHeading');
+headEl.innerHTML = '<span id="hTyped"></span><span id="hRest" style="visibility:hidden"></span>';
+document.getElementById('hRest').textContent = CONFIG.msgHeading;
+// message text is typed out when the card opens (hidden rest keeps the card's height steady)
+const msgEl = document.getElementById('finalMessage');
+msgEl.innerHTML = '<span id="typed"></span><span id="rest" style="visibility:hidden"></span>';
+document.getElementById('rest').textContent = CONFIG.finalMessage;
+document.getElementById('signoff').textContent = CONFIG.signoff;
+
+// timeline
+const timelineList = document.getElementById('timelineList');
+CONFIG.timeline.forEach(item => {
+  const el = document.createElement('div');
+  el.className = 'timeline-item';
+  el.innerHTML = `<div class="timeline-text">💗 ${item.text}</div><div class="timeline-date">${item.date}</div>`;
+  timelineList.appendChild(el);
+});
+
+// heart burst (used when tapping the screen / opening an envelope)
+function burst(x, y, n){
+  const hearts = ['💗','💕','💖','🩷','❤️'];
+  for (let i = 0; i < n; i++){
+    const h = document.createElement('span');
+    h.className = 'burst-heart';
+    h.textContent = hearts[Math.floor(Math.random()*hearts.length)];
+    const ang = Math.random() * Math.PI * 2, dist = 40 + Math.random() * 70;
+    h.style.left = x + 'px'; h.style.top = y + 'px';
+    h.style.fontSize = (14 + Math.random()*14) + 'px';
+    h.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+    h.style.setProperty('--dy', Math.sin(ang) * dist - 30 + 'px');
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 950);
+  }
+}
+document.addEventListener('pointerdown', e => {
+  if (!document.getElementById('page').classList.contains('show')) return;
+  burst(e.clientX, e.clientY, 5);
+});
+
+// "open when…" envelopes
+const envList = document.getElementById('envList');
+CONFIG.openWhen.forEach(item => {
+  const env = document.createElement('div');
+  env.className = 'env';
+  env.innerHTML = '<button class="env-btn" type="button"><span class="env-body"><span class="env-label"></span></span><span class="env-flap"></span><span class="env-seal">💗</span></button><div class="env-letter"><p></p></div>';
+  env.querySelector('.env-label').textContent = '💌 ' + item.label;
+  env.querySelector('.env-letter p').textContent = item.text;
+  env.querySelector('.env-btn').addEventListener('click', () => {
+    env.classList.toggle('open');
+    if (env.classList.contains('open')) {
+      const r = env.getBoundingClientRect();
+      burst(r.left + r.width/2, r.top + 48, 12);
+    }
+  });
+  envList.appendChild(env);
+});
+
+// reasons jar
+const jar = document.getElementById('jar');
+const jarGlass = document.getElementById('jarGlass');
+const slip = document.getElementById('slip');
+const jarHearts = ['💗','💕','💖','🩷','❤️','💘'];
+for (let i = 0; i < 24; i++){
+  const h = document.createElement('span');
+  h.className = 'jar-heart';
+  h.textContent = jarHearts[i % jarHearts.length];
+  h.style.left = (4 + Math.random() * 74) + '%';
+  h.style.bottom = (2 + Math.random() * 62) + '%';
+  h.style.fontSize = (17 + Math.random() * 10) + 'px';
+  h.style.transform = 'rotate(' + (Math.random() * 60 - 30) + 'deg)';
+  jarGlass.appendChild(h);
+}
+let reasonBag = [], reasonCount = 0;
+function nextReason(){
+  if (!reasonBag.length) {
+    reasonBag = CONFIG.reasons.map((_, i) => i).sort(() => Math.random() - 0.5);
+    reasonCount = 0;
+  }
+  reasonCount++;
+  return CONFIG.reasons[reasonBag.pop()];
+}
+jar.addEventListener('click', () => {
+  if (!CONFIG.reasons.length) return;
+  jar.classList.remove('shake'); void jar.offsetWidth; jar.classList.add('shake');
+  const r = jar.getBoundingClientRect();
+  burst(r.left + r.width/2, r.top + 40, 8);
+  setTimeout(() => {
+    slip.classList.remove('show'); void slip.offsetWidth;
+    slip.innerHTML = '<span></span><small></small>';
+    slip.querySelector('span').textContent = nextReason();
+    slip.querySelector('small').textContent = 'سبب ' + reasonCount + ' من ' + CONFIG.reasons.length;
+    slip.classList.add('show');
+    document.getElementById('jarHint').textContent = 'اضغطي تاني عشان تسحبي سبب جديد 💗';
+  }, 450);
+});
+
+// scratch card
+(function(){
+  const box = document.getElementById('scratch');
+  const cv = document.getElementById('scratchCanvas');
+  document.getElementById('scratchTitle').textContent = CONFIG.scratchTitle;
+  document.getElementById('scratchText').textContent = CONFIG.scratchText;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let W = 0, H = 0, done = false, drawing = false, moves = 0;
+
+  function paintCover(){
+    W = Math.round(box.clientWidth * dpr); H = Math.round(box.clientHeight * dpr);
+    cv.width = W; cv.height = H;
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#ffb3c9'); g.addColorStop(.5, '#ff86ab'); g.addColorStop(1, '#ff5d8f');
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = .35; ctx.font = (22 * dpr) + 'px sans-serif'; ctx.textAlign = 'center';
+    for (let y = 26 * dpr; y < H; y += 44 * dpr)
+      for (let x = ((y / dpr / 44) % 2 ? 22 : 0) * dpr; x < W + 40 * dpr; x += 44 * dpr) ctx.fillText('💗', x, y);
+    ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle';
+    ctx.font = '800 ' + (24 * dpr) + 'px Cairo, sans-serif';
+    ctx.shadowColor = 'rgba(120,10,50,.35)'; ctx.shadowBlur = 8 * dpr;
+    ctx.fillText('خربشي هنا ✨', W / 2, H / 2); ctx.shadowBlur = 0;
+  }
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(paintCover);
+  paintCover();
+
+  function scratchAt(e){
+    const r = cv.getBoundingClientRect();
+    const x = (e.clientX - r.left) * (W / r.width), y = (e.clientY - r.top) * (H / r.height);
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath(); ctx.arc(x, y, 22 * dpr, 0, Math.PI * 2); ctx.fill();
+    if (++moves % 6 === 0) checkProgress();
+  }
+  function checkProgress(){
+    if (done) return;
+    const data = ctx.getImageData(0, 0, W, H).data;
+    let clear = 0, total = 0;
+    for (let i = 3; i < data.length; i += 4 * 24) { total++; if (data[i] === 0) clear++; }
+    if (clear / total > 0.5) {
+      done = true; cv.classList.add('done');
+      const r = box.getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top + r.height / 2, 16);
+    }
+  }
+  cv.addEventListener('pointerdown', e => { drawing = true; cv.setPointerCapture(e.pointerId); scratchAt(e); });
+  cv.addEventListener('pointermove', e => { if (drawing && !done) scratchAt(e); });
+  ['pointerup','pointercancel'].forEach(ev => cv.addEventListener(ev, () => { drawing = false; }));
+})();
+
+// since label
+const start = new Date(CONFIG.startDate);
+document.getElementById('sinceLabel').textContent =
+  'سوا من ' + start.toLocaleDateString('en-GB').split('/').join('-');
+
+// live counter
+function pad(n){ return String(n).padStart(2,'0'); }
+function tick(){
+  const now = new Date();
+  let diff = Math.max(0, now - start) / 1000; // seconds
+  const days = Math.floor(diff / 86400); diff -= days*86400;
+  const hours = Math.floor(diff / 3600); diff -= hours*3600;
+  const mins = Math.floor(diff / 60); diff -= mins*60;
+  const secs = Math.floor(diff);
+  document.getElementById('cDays').textContent = days;
+  document.getElementById('cHours').textContent = pad(hours);
+  document.getElementById('cMins').textContent = pad(mins);
+  document.getElementById('cSecs').textContent = pad(secs);
+}
+tick(); setInterval(tick, 1000);
+
+// ================= album =================
+const albumPage = document.getElementById('albumPage');
+const albumBody = document.getElementById('albumBody');
+const albumCover = document.getElementById('albumCover');
+const coverSrc = CONFIG.albumCover || (CONFIG.album[0] && CONFIG.album[0].src) || '';
+if (coverSrc) albumCover.style.backgroundImage = `url("${coverSrc}")`;
+document.getElementById('albumName').textContent = CONFIG.albumTitle;
+document.getElementById('albumHint').textContent = CONFIG.album.length ? `اضغطي عشان تشوفي الصور (${CONFIG.album.length})` : '';
+document.getElementById('albumPageTitle').textContent = CONFIG.albumTitle;
+
+CONFIG.album.forEach((photo, i) => {
+  const fig = document.createElement('figure');
+  fig.className = 'album-photo';
+  const img = document.createElement('img');
+  img.src = photo.src; img.alt = photo.caption || ''; img.loading = 'lazy';
+  img.addEventListener('click', () => openLightbox(i));
+  fig.appendChild(img);
+  if (photo.caption) {
+    const cap = document.createElement('figcaption');
+    cap.textContent = photo.caption;
+    fig.appendChild(cap);
+  }
+  albumBody.appendChild(fig);
+});
+
+function openAlbum(){
+  albumPage.classList.add('open');
+  albumPage.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+  history.pushState({album:true}, '', '#photos');
+}
+function hideAlbum(){
+  albumPage.classList.remove('open');
+  document.body.style.overflow = 'auto';
+}
+albumCover.addEventListener('click', () => { if (CONFIG.album.length) openAlbum(); });
+document.getElementById('albumBack').addEventListener('click', () => {
+  if (history.state && history.state.album) history.back(); else hideAlbum();
+});
+window.addEventListener('popstate', hideAlbum);
+
+// lightbox (tap a photo to see it full screen, swipe or use arrows)
+const lb = document.getElementById('lightbox');
+let lbIndex = 0;
+function showLb(){
+  const p = CONFIG.album[lbIndex];
+  document.getElementById('lbImg').src = p.src;
+  document.getElementById('lbCaption').textContent = p.caption || '';
+  document.getElementById('lbCount').textContent = (lbIndex+1) + ' / ' + CONFIG.album.length;
+}
+function openLightbox(i){ lbIndex = i; showLb(); lb.classList.add('open'); }
+function stepLb(d){ lbIndex = (lbIndex + d + CONFIG.album.length) % CONFIG.album.length; showLb(); }
+document.getElementById('lbClose').addEventListener('click', () => lb.classList.remove('open'));
+document.getElementById('lbPrev').addEventListener('click', () => stepLb(-1));
+document.getElementById('lbNext').addEventListener('click', () => stepLb(1));
+let touchX = null;
+lb.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, {passive:true});
+lb.addEventListener('touchend', e => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  if (Math.abs(dx) > 50) stepLb(dx < 0 ? 1 : -1);
+  touchX = null;
+});
+
+// message reveal
+let typingStarted = false, typingTimer = null;
+function typeInto(typedEl, restEl, full, delay, done){
+  const chars = Array.from(full);
+  let i = 0;
+  typingTimer = setInterval(() => {
+    i++;
+    typedEl.textContent = chars.slice(0, i).join('');
+    restEl.textContent = chars.slice(i).join('');
+    if (i >= chars.length) { clearInterval(typingTimer); if (done) done(); }
+  }, delay);
+}
+function typeMessage(){
+  const signoff = document.getElementById('signoff');
+  signoff.style.opacity = 0;
+  signoff.style.transition = 'opacity .8s ease';
+  // heading first, then the message, then the sign-off
+  typeInto(document.getElementById('hTyped'), document.getElementById('hRest'), CONFIG.msgHeading, 110, () => {
+    setTimeout(() => {
+      typeInto(document.getElementById('typed'), document.getElementById('rest'), CONFIG.finalMessage, 70, () => {
+        signoff.style.opacity = 1;
+      });
+    }, 350);
+  });
+}
+document.getElementById('msgBtn').addEventListener('click', () => {
+  const card = document.getElementById('msgCard');
+  card.classList.toggle('open');
+  if (card.classList.contains('open') && !typingStarted) {
+    typingStarted = true;
+    setTimeout(typeMessage, 350); // let the card finish opening first
+  }
+});
+
+// ================= card scroll animations =================
+const revealEls = [];
+function addReveal(el, cls, delay){
+  el.classList.add('reveal');
+  if (cls) el.classList.add(cls);
+  revealEls.push(el);
+}
+document.querySelectorAll('#welcome > *').forEach((el, i) => addReveal(el, '', i * 0.14));
+addReveal(document.querySelector('.counter-card'), '', 0);
+document.querySelectorAll('.timeline-item').forEach((el, i) => addReveal(el, i % 2 ? 'from-right' : 'from-left', 0));
+addReveal(document.getElementById('albumCover'), '', 0);
+document.querySelectorAll('.env').forEach(el => addReveal(el, '', 0));
+addReveal(document.getElementById('jarWrap'), '', 0);
+addReveal(document.getElementById('scratch'), '', 0);
+addReveal(document.getElementById('msgBtn'), '', 0);
+document.querySelectorAll('.eyebrow').forEach(el => { if (!el.closest('#welcome')) addReveal(el, '', 0); });
+
+const revealQueue = [];
+let revealTimer = null;
+function pumpReveals(){
+  if (revealTimer || !revealQueue.length) return;
+  revealQueue.shift().classList.add('in');          // show ONE card…
+  revealTimer = setTimeout(() => {                  // …then wait before the next one
+    revealTimer = null; pumpReveals();
+  }, 420);
+}
+function initReveals(){
+  if (!('IntersectionObserver' in window)) { revealEls.forEach(el => el.classList.add('in')); return; }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { io.unobserve(e.target); revealQueue.push(e.target); }
+    });
+    // keep top-to-bottom page order
+    revealQueue.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1);
+    pumpReveals();
+  }, { threshold: 0.15 });
+  revealEls.forEach(el => io.observe(el));
+}
+
+// ================= auto scroll =================
+let autoRaf = null, autoActive = false, autoPos = 0, autoLast = 0;
+function stopAutoScroll(){ autoActive = false; if (autoRaf) cancelAnimationFrame(autoRaf); }
+function startAutoScroll(){
+  if (!CONFIG.autoScroll) return;
+  autoActive = true; autoPos = window.scrollY; autoLast = performance.now();
+  ['touchstart','wheel','mousedown','keydown'].forEach(ev =>
+    window.addEventListener(ev, stopAutoScroll, { passive:true, once:true }));
+  function step(now){
+    if (!autoActive) return;
+    const dt = (now - autoLast) / 1000; autoLast = now;
+    if (revealQueue.length || revealTimer) { autoRaf = requestAnimationFrame(step); return; } // wait for the cards to appear
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    autoPos += CONFIG.autoScrollSpeed * dt;
+    if (autoPos >= max) { window.scrollTo(0, max); autoActive = false; return; }
+    window.scrollTo(0, autoPos);
+    autoRaf = requestAnimationFrame(step);
+  }
+  autoRaf = requestAnimationFrame(step);
+}
+
+// keep the heart fully on screen on small phones
+function fitHeart(){
+  const k = Math.min(1, (innerWidth - 32) / 340, (innerHeight - 32) / 323);
+  document.getElementById('lock').style.setProperty('--s', k);
+}
+fitHeart(); addEventListener('resize', fitHeart);
+
+// unlock logic
+const lock = document.getElementById('lock');
+const page = document.getElementById('page');
+const input = document.getElementById('password');
+const err = document.getElementById('lockError');
+
+function tryUnlock(){
+  if (input.value.trim().toLowerCase() === CONFIG.password.toLowerCase()) {
+    lock.classList.add('hidden');
+    page.classList.add('show');
+    setTimeout(initReveals, 350);
+    setTimeout(startAutoScroll, 2200); // let the welcome animation play first
+    document.body.style.overflow = 'auto';
+  } else {
+    err.classList.add('show');
+    input.style.animation = 'shake .35s';
+    setTimeout(()=> input.style.animation = '', 350);
+  }
+}
+document.getElementById('unlockBtn').addEventListener('click', tryUnlock);
+input.addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(); });
+
+// shake keyframes (added via JS to keep CSS block clean above)
+const styleTag = document.createElement('style');
+styleTag.textContent = `@keyframes shake{10%,90%{transform:translateX(-1px);}20%,80%{transform:translateX(2px);}30%,50%,70%{transform:translateX(-4px);}40%,60%{transform:translateX(4px);}}`;
+document.head.appendChild(styleTag);
+
+// floating hearts background
+const heartsWrap = document.getElementById('hearts');
+const heartEmojis = ['💗','💕','💖','💘','🩷'];
+for (let i=0;i<22;i++){
+  const h = document.createElement('div');
+  h.className = 'heart-particle';
+  h.textContent = heartEmojis[Math.floor(Math.random()*heartEmojis.length)];
+  h.style.left = Math.random()*100 + '%';
+  h.style.setProperty('--drift', (Math.random()*60-30)+'px');
+  h.style.animationDuration = (7 + Math.random()*8) + 's';
+  h.style.animationDelay = (Math.random()*10) + 's';
+  h.style.fontSize = (14 + Math.random()*14) + 'px';
+  heartsWrap.appendChild(h);
+}
+</script>
+</body>
+</html>
